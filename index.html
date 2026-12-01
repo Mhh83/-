@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>آزمایشگاه دست‌ورزی رنگ و تناسب</title>
+    <!-- بارگذاری Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- فونت وزیرمتن -->
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <!-- کتابخانه Tone.js برای تولید افکت‌های صوتی واقعی -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background: radial-gradient(circle at top, #1e1b4b, #090d16);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* انیمیشن قطره در حال چکیدن */
+        @keyframes dropFall {
+            0% { transform: translateY(0) scale(0.8); opacity: 1; }
+            80% { transform: translateY(55px) scale(1.1); opacity: 0.9; }
+            100% { transform: translateY(70px) scale(0.2); opacity: 0; }
+        }
+
+        /* انیمیشن موج سطح آب */
+        @keyframes waveMove {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(-12px); }
+        }
+
+        /* لرزش هنگام خطا */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+
+        .falling-drop {
+            animation: dropFall 0.45s cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
+        }
+
+        .shake-anim {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.72);
+            backdrop-filter: blur(14px);
+            border: 1.5px solid rgba(148, 163, 184, 0.2);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+        }
+
+        /* استایل بشر شیشه‌ای آزمایشگاهی */
+        .beaker-glass {
+            position: relative;
+            border: 4px solid rgba(226, 232, 240, 0.65);
+            border-top: none;
+            border-radius: 0 0 24px 24px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.02) 30%, rgba(255,255,255,0.08) 100%);
+            box-shadow: inset 0 -10px 20px rgba(0,0,0,0.3), 0 10px 25px rgba(0,0,0,0.4);
+            overflow: hidden;
+        }
+
+        /* انعکاس نور روی شیشه بشر */
+        .beaker-glass::after {
+            content: '';
+            position: absolute;
+            top: 8%;
+            right: 10%;
+            width: 8px;
+            height: 75%;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.35), rgba(255,255,255,0.05));
+            border-radius: 999px;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        /* مایع داخل بشر */
+        .beaker-liquid {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            transition: background-color 0.45s ease, height 0.5s ease;
+            z-index: 5;
+        }
+
+        /* سطح درخشان مایع */
+        .liquid-surface {
+            position: absolute;
+            top: -5px;
+            left: -10%;
+            width: 120%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.35);
+            border-radius: 50%;
+            animation: waveMove 2.5s ease-in-out infinite;
+        }
+
+        /* دکمه قطره‌چکان */
+        .pipette-btn {
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s;
+        }
+        .pipette-btn:active {
+            transform: scale(0.92) translateY(3px);
+        }
+
+        .game-btn {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+        }
+        .game-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 rgba(0, 0, 0, 0.35);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between p-3 sm:p-5">
+
+    <!-- هدر آزمایشگاه -->
+    <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-3 glass-panel rounded-2xl p-3 sm:p-4 mb-3">
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-cyan-500 via-purple-500 to-rose-500 flex items-center justify-center text-2xl shadow-lg">
+                🧪
+            </div>
+            <div>
+                <h1 class="text-base sm:text-xl font-black text-white">
+                    آزمایشگاه رنگ و تناسب
+                </h1>
+                <p class="text-xs text-slate-300">ترکیب رنگ‌ها با نسبت دقیق در بشر!</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <div class="bg-slate-900/80 px-3 py-1.5 rounded-xl border border-slate-700 flex items-center gap-2">
+                <span class="text-amber-400">⭐</span>
+                <span id="scoreDisplay" class="font-bold text-amber-300 text-sm sm:text-base">۰</span>
+            </div>
+            <div class="bg-slate-900/80 px-3 py-1.5 rounded-xl border border-slate-700 flex items-center gap-2">
+                <span class="text-cyan-400">🔬</span>
+                <span id="levelDisplay" class="font-bold text-cyan-300 text-sm sm:text-base">مرحله ۱ از ۸</span>
+            </div>
+            <button id="soundToggle" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-base cursor-pointer" title="صدا">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- صفحه خوش‌آمدگویی -->
+    <main id="startScreen" class="w-full max-w-2xl glass-panel rounded-3xl p-6 sm:p-8 text-center my-auto">
+        <div class="flex justify-center items-end gap-4 mb-6 h-32">
+            <!-- نمایش سه رنگ اصلی -->
+            <div class="flex flex-col items-center">
+                <div class="w-10 h-10 rounded-full bg-rose-500 shadow-[0_0_20px_#f43f5e] mb-2 animate-bounce"></div>
+                <span class="text-xs text-rose-300 font-bold">قرمز</span>
+            </div>
+            <div class="flex flex-col items-center">
+                <div class="w-10 h-10 rounded-full bg-amber-400 shadow-[0_0_20px_#fbbf24] mb-2 animate-bounce" style="animation-delay: 0.15s"></div>
+                <span class="text-xs text-amber-300 font-bold">زرد</span>
+            </div>
+            <div class="flex flex-col items-center">
+                <div class="w-10 h-10 rounded-full bg-sky-500 shadow-[0_0_20px_#0ea5e9] mb-2 animate-bounce" style="animation-delay: 0.3s"></div>
+                <span class="text-xs text-sky-300 font-bold">آبی</span>
+            </div>
+        </div>
+
+        <h2 class="text-2xl sm:text-3xl font-black mb-3 text-white">آزمایشگاه دست‌ورزی تناسب</h2>
+        <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+            در این آزمایشگاه، باید دقیقاً همان <strong>طیف رنگی</strong> که در بشرِ الگو می‌بینی را در بشرِ خودت بسازی!
+            <br>
+            <span class="text-amber-300 font-bold">نکته مهم:</span> مقدار <strong>آب داخل بشر</strong> روی غلظت رنگ اثر می‌گذارد! اگر آب بشرِ تو ۲ برابر بشرِ الگو باشد، باید از هر رنگ <strong>۲ برابر</strong> قطره بچکانی تا رنگ آن کم‌رنگ نشود!
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button onclick="startGame('campaign')" class="game-btn w-full sm:w-auto px-7 py-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black text-base sm:text-lg cursor-pointer">
+                شروع مراحل آموزشی (۸ مرحله) 🥼
+            </button>
+            <button onclick="startGame('endless')" class="game-btn w-full sm:w-auto px-7 py-4 rounded-2xl bg-gradient-to-r from-purple-600 to-rose-600 hover:from-purple-500 hover:to-rose-500 text-white font-black text-base sm:text-lg cursor-pointer">
+                تمرین نامحدود (مراحل تصادفی) ♾️
+            </button>
+        </div>
+    </main>
+
+    <!-- محیط اصلی آزمایشگاه دست‌ورزی -->
+    <main id="gameScreen" class="hidden w-full max-w-5xl flex-col gap-3 my-auto">
+        
+        <!-- نوار پیشرفت -->
+        <div class="w-full bg-slate-800/90 h-2.5 rounded-full overflow-hidden border border-slate-700">
+            <div id="progressBar" class="bg-gradient-to-r from-cyan-400 via-purple-500 to-rose-500 h-full transition-all duration-500" style="width: 12.5%"></div>
+        </div>
+
+        <!-- کارت راهنمای مرحله -->
+        <div class="glass-panel rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2 mb-1">
+                    <span id="stageBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                        آزمایش ۱
+                    </span>
+                    <span id="waterRatioHint" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                        نسبت آب: برابر
+                    </span>
+                </div>
+                <p id="missionText" class="text-sm sm:text-base font-bold text-slate-100 leading-relaxed">
+                    دستورالعمل مرحله اینجا نمایش داده می‌شود.
+                </p>
+            </div>
+            <button onclick="toggleHint()" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 cursor-pointer">
+                💡 راهنمای علمی
+            </button>
+        </div>
+
+        <!-- باکس راهنمای مخفی -->
+        <div id="hintBox" class="hidden p-3.5 rounded-2xl bg-amber-950/80 border border-amber-500/50 text-amber-200 text-xs sm:text-sm leading-relaxed">
+        </div>
+
+        <!-- میز آزمایشگاه: مقایسه بشر الگو و بشر دانش‌آموز -->
+        <div class="glass-panel rounded-3xl p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-center relative">
+            
+            <!-- بخش ۱: بشر الگو (هدف) -->
+            <div class="flex flex-col items-center bg-slate-900/60 rounded-2xl p-4 border border-slate-700/80">
+                <div class="flex items-center justify-between w-full mb-3">
+                    <span class="text-sm font-black text-emerald-400">🎯 بشر الگو (رنگ هدف)</span>
+                    <span id="targetWaterBadge" class="text-xs font-bold bg-sky-950 text-sky-300 px-2.5 py-1 rounded-lg border border-sky-500/30">
+                        آب: ۱۰۰ میلی‌لیتر
+                    </span>
+                </div>
+
+                <!-- گرافیک بشر الگو -->
+                <div class="relative h-44 w-full flex items-end justify-center my-2">
+                    <div id="targetBeaker" class="beaker-glass w-32 sm:w-36 h-40">
+                        <!-- خط‌کش میلی‌لیتر روی بشر -->
+                        <div id="targetMarks" class="absolute inset-0 z-10 flex flex-col justify-end pointer-events-none"></div>
+                        <!-- مایع داخل بشر -->
+                        <div id="targetLiquid" class="beaker-liquid" style="height: 50%; background-color: rgb(255, 140, 0);">
+                            <div class="liquid-surface"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- فرمول بشر الگو -->
+                <div id="targetRecipeBox" class="w-full mt-3 bg-slate-800/90 rounded-xl p-2.5 text-center border border-slate-700">
+                    <span class="text-xs text-slate-400 block mb-1">ترکیب رنگ این بشر:</span>
+                    <div id="targetDropsDisplay" class="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-bold">
+                        <!-- قطره‌های الگو اینجا نمایش داده می‌شوند -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- بخش ۲: بشر آزمایشگاهی دانش‌آموز -->
+            <div class="flex flex-col items-center bg-slate-900/60 rounded-2xl p-4 border-2 border-purple-500/40 relative">
+                <div class="flex items-center justify-between w-full mb-3">
+                    <span class="text-sm font-black text-purple-300">🧪 بشر آزمایش تو</span>
+                    <span id="userWaterBadge" class="text-xs font-bold bg-purple-950 text-purple-200 px-2.5 py-1 rounded-lg border border-purple-500/40">
+                        آب: ۲۰۰ میلی‌لیتر
+                    </span>
+                </div>
+
+                <!-- گرافیک بشر دانش‌آموز + محل چکیدن قطره -->
+                <div class="relative h-44 w-full flex items-end justify-center my-2">
+                    <!-- لایه انیمیشن قطره -->
+                    <div id="dropAnimationLayer" class="absolute top-0 left-1/2 -translate-x-1/2 w-10 h-24 pointer-events-none z-30"></div>
+                    
+                    <div id="userBeaker" class="beaker-glass w-32 sm:w-36 h-40">
+                        <div id="userMarks" class="absolute inset-0 z-10 flex flex-col justify-end pointer-events-none"></div>
+                        <div id="userLiquid" class="beaker-liquid" style="height: 50%; background-color: rgba(186, 230, 253, 0.35);">
+                            <div class="liquid-surface"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- شمارنده قطره‌های ریخته شده توسط دانش‌آموز -->
+                <div class="w-full mt-3 bg-slate-800/90 rounded-xl p-2.5 text-center border border-slate-700">
+                    <span class="text-xs text-slate-400 block mb-1">قطره‌هایی که تو ریختی:</span>
+                    <div class="flex items-center justify-center gap-3 text-xs sm:text-sm font-bold">
+                        <span class="text-rose-400">🔴 قرمز: <span id="countRed">۰</span></span>
+                        <span class="text-amber-400">🟡 زرد: <span id="countYellow">۰</span></span>
+                        <span class="text-sky-400">🔵 آبی: <span id="countBlue">۰</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- میز ابزار: سه قطره‌چکان رنگ اصلی و دکمه‌های کنترل -->
+        <div class="glass-panel rounded-3xl p-4 flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-5">
+                <!-- قطره‌چکان قرمز -->
+                <button onclick="addDrop('red')" class="pipette-btn flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-gradient-to-b from-rose-500 to-rose-700 border-2 border-rose-300/50 text-white font-black shadow-lg cursor-pointer">
+                    <span class="text-xl">💧</span>
+                    <div class="text-right">
+                        <span class="block text-sm">قطره قرمز</span>
+                        <span class="block text-[10px] opacity-80">+۱ واحد رنگ</span>
+                    </div>
+                </button>
+
+                <!-- قطره‌چکان زرد -->
+                <button onclick="addDrop('yellow')" class="pipette-btn flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-600 border-2 border-amber-200/60 text-slate-950 font-black shadow-lg cursor-pointer">
+                    <span class="text-xl">💧</span>
+                    <div class="text-right">
+                        <span class="block text-sm">قطره زرد</span>
+                        <span class="block text-[10px] opacity-80">+۱ واحد رنگ</span>
+                    </div>
+                </button>
+
+                <!-- قطره‌چکان آبی -->
+                <button onclick="addDrop('blue')" class="pipette-btn flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-gradient-to-b from-sky-500 to-blue-700 border-2 border-sky-300/50 text-white font-black shadow-lg cursor-pointer">
+                    <span class="text-xl">💧</span>
+                    <div class="text-right">
+                        <span class="block text-sm">قطره آبی</span>
+                        <span class="block text-[10px] opacity-80">+۱ واحد رنگ</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- دکمه‌های خالی کردن بشر و بررسی نهایی -->
+            <div class="flex flex-wrap items-center justify-center gap-3 border-t border-slate-700/80 pt-3">
+                <button onclick="emptyBeaker()" class="game-btn px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-sm flex items-center gap-1.5 cursor-pointer">
+                    <span>🔄</span> خالی کردن و شستن بشر
+                </button>
+
+                <button id="checkBtn" onclick="checkMixture()" class="game-btn px-7 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black text-sm sm:text-base flex items-center gap-2 cursor-pointer">
+                    <span>✨</span> مقایسه رنگ بشرها
+                </button>
+            </div>
+
+            <!-- باکس پیام نتیجه آزمایش -->
+            <div id="feedbackBox" class="hidden p-4 rounded-2xl text-center transition-all">
+                <h4 id="feedbackTitle" class="font-black text-base sm:text-lg mb-1"></h4>
+                <p id="feedbackDesc" class="text-xs sm:text-sm leading-relaxed mb-3"></p>
+                <button id="nextLevelBtn" onclick="nextLevel()" class="game-btn px-6 py-2 rounded-xl bg-white text-slate-900 font-black text-sm hover:bg-slate-100 cursor-pointer">
+                    آزمایش بعدی ⬅️
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- صفحه پایان آزمایشگاه -->
+    <main id="endScreen" class="hidden w-full max-w-2xl glass-panel rounded-3xl p-6 sm:p-10 text-center my-auto">
+        <div class="text-6xl mb-4">🏆</div>
+        <h2 class="text-2xl sm:text-3xl font-black text-amber-300 mb-2">آفرین استاد رنگ و تناسب!</h2>
+        <p class="text-slate-300 text-sm sm:text-base mb-6 leading-relaxed">
+            تو توانستی با درک دقیق رابطه‌ی بین <strong>حجم آب</strong> و <strong>تعداد قطره‌های رنگ</strong>، تمام محلول‌های آزمایشگاه را با تناسب درست بسازی!
+        </p>
+
+        <div class="bg-slate-900/80 rounded-2xl p-5 mb-6 border border-slate-700 flex justify-around">
+            <div>
+                <span class="text-xs text-slate-400 block">امتیاز کل</span>
+                <span id="finalScore" class="text-3xl font-black text-amber-400">۸۰۰</span>
+            </div>
+            <div class="border-r border-slate-700"></div>
+            <div>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button onclick="startGame('campaign')" class="game-btn w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-black text-base cursor-pointer">
+                تکرار مراحل آموزشی 🔄
+            </button>
+            <button onclick="startGame('endless')" class="game-btn w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-rose-600 text-white font-black text-base cursor-pointer">
+                ورود به تمرین نامحدود ♾️
+            </button>
+        </div>
+    </main>
+
+    <script>
+        // تبدیل اعداد به فارسی
+        function toPersianDigits(num) {
+            const farsi = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+            return num.toString().replace(/\d/g, x => farsi[x]);
+        }
+
+        // سیستم تولید صدا با Tone.js
+        let soundOn = true;
+        let synth = null;
+
+        function playTone(type) {
+            if (!soundOn) return;
+            try {
+                if (!synth && typeof Tone !== 'undefined') {
+                    synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                }
+                if (Tone.context.state !== 'running') Tone.start();
+                const now = Tone.now();
+                if (type === 'drop') {
+                    // صدای چکیدن قطره آب
+                    const pitches = ["G5", "A5", "B5", "C6"];
+                    const p = pitches[Math.floor(Math.random() * pitches.length)];
+                    synth.triggerAttackRelease(p, "32n", now);
+                } else if (type === 'wash') {
+                    synth.triggerAttackRelease(["E4", "C4"], "16n", now);
+                } else if (type === 'success') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "16n", now);
+                } else if (type === 'error') {
+                    synth.triggerAttackRelease(["F2", "E2"], "8n", now);
+                }
+            } catch (e) {}
+        }
+
+        document.getElementById('soundToggle').addEventListener('click', function() {
+            soundOn = !soundOn;
+            this.textContent = soundOn ? '🔊' : '🔇';
+        });
+
+        /*
+         * مدل علمی ترکیب رنگ و غلظت در آب (RYB به RGB واقعی)
+         * هر قطره رنگ بر اساس حجم آب (waterMl) غلظت ایجاد می‌کند.
+         * اگر نسبت (قرمز : زرد : آبی : آب) در دو بشر برابر باشد، رنگ دقیقاً یکسان می‌شود!
+         */
+        function computeLiquidColor(rDrops, yDrops, bDrops, waterMl) {
+            const totalDrops = rDrops + yDrops + bDrops;
+            // رنگ پایه آب خالص
+            const waterRGB = { r: 190, g: 232, b: 252 };
+
+            if (totalDrops === 0) {
+                return `rgba(${waterRGB.r}, ${waterRGB.g}, ${waterRGB.b}, 0.42)`;
+            }
+
+            // سهم هر رنگ اصلی در طیف RYB
+            const rRatio = rDrops / totalDrops;
+            const yRatio = yDrops / totalDrops;
+            const bRatio = bDrops / totalDrops;
+
+            // تبدیل علمی RYB به RGB برای نمایش طبیعی رنگ‌های نقاشی (مثل سبز از زرد+آبی، بنفش از قرمز+آبی، نارنجی از قرمز+زرد)
+            // فرمول درون‌یابی مکعب رنگ RYB
+            const c000 = [255, 255, 255]; // سفید
+            const c100 = [235, 35, 45];   // قرمز خالص
+            const c010 = [250, 215, 15];  // زرد خالص
+            const c001 = [20, 105, 235];  // آبی خالص
+            const c110 = [245, 115, 15];  // نارنجی (قرمز + زرد)
+            const c101 = [135, 35, 185];  // بنفش (قرمز + آبی)
+            const c011 = [20, 175, 75];   // سبز (زرد + آبی)
+            const c111 = [75, 55, 45];    // قهوه‌ای تیره (ترکیب هر سه)
+
+            // نرمال‌سازی حداکثر برای تعیین غلظت طیف
+            const maxVal = Math.max(rRatio, yRatio, bRatio);
+            const r = rRatio / maxVal;
+            const y = yRatio / maxVal;
+            const b = bRatio / maxVal;
+
+            let pureRGB = [0, 0, 0];
+            for (let i = 0; i < 3; i++) {
+                const c00 = c000[i] * (1 - r) + c100[i] * r;
+                const c01 = c001[i] * (1 - r) + c101[i] * r;
+                const c10 = c010[i] * (1 - r) + c110[i] * r;
+                const c11 = c011[i] * (1 - r) + c111[i] * r;
+
+                const c0 = c00 * (1 - y) + c10 * y;
+                const c1 = c01 * (1 - y) + c11 * y;
+
+                pureRGB[i] = c0 * (1 - b) + c1 * b;
+            }
+
+            // محاسبه غلظت رنگ بر اساس نسبت (تعداد قطره به حجم آب)
+            // هرچه آب بیشتر باشد و قطره کمتر، رنگ رقیق‌تر (نزدیک‌تر به آب شفاف) می‌شود
+            const concentrationPer100Ml = (totalDrops / (waterMl / 100));
+            // تابع اشباع نرم برای نمایش تفاوت رقیق و غلیظ بودن
+            const strength = Math.min(0.96, 1 - Math.exp(-0.55 * concentrationPer100Ml));
+
+            const finalR = Math.round(waterRGB.r * (1 - strength) + pureRGB[0] * strength);
+            const finalG = Math.round(waterRGB.g * (1 - strength) + pureRGB[1] * strength);
+            const finalB = Math.round(waterRGB.b * (1 - strength) + pureRGB[2] * strength);
+            const alpha = (0.45 + strength * 0.52).toFixed(2);
+
+            return `rgba(${finalR}, ${finalG}, ${finalB}, ${alpha})`;
+        }
+
+        // تعریف ۸ آزمایش دست‌ورزی (از ساده تا پیشرفته)
+        const experiments = [
+            // آزمایش ۱: حجم آب دو برابر (مفهوم پایه تناسب)
+            {
+                badge: 'آزمایش ۱: دو برابر کردن محلول',
+                waterRatioText: 'آب بشر تو ۲ برابر الگو است',
+                mission: 'در بشر الگو ۱۰۰ میلی‌لیتر آب با «۱ قطره قرمز و ۲ قطره زرد» نارنجی شده است. بشر تو ۲۰۰ میلی‌لیتر آب دارد! برای ساخت همان رنگ نارنجی، چند قطره قرمز و زرد بریزی؟',
+                hint: 'چون حجم آب بشر تو ۲ برابر شده (۲۰۰ به جای ۱۰۰)، اگر همان ۱ و ۲ قطره را بریزی رنگت خیلی کم‌رنگ می‌شود! باید هر رنگ را در ۲ ضرب کنی.',
+                target: { water: 100, red: 1, yellow: 2, blue: 0 },
+                userWater: 200,
+                showTargetRecipe: true
+            },
+            // آزمایش ۲: حجم آب سه برابر (ساخت رنگ سبز)
+            {
+                badge: 'آزمایش ۲: معجون سبز زمردی',
+                waterRatioText: 'آب بشر تو ۳ برابر الگو است',
+                mission: 'بشر الگو ۵۰ میلی‌لیتر آب دارد و با «۲ قطره زرد و ۱ قطره آبی» سبز شده است. بشر تو ۱۵۰ میلی‌لیتر آب دارد. تناسب را رعایت کن!',
+                hint: '۱۵۰ میلی‌لیتر دقیقاً ۳ برابر ۵۰ میلی‌لیتر است (۵۰ × ۳ = ۱۵۰). پس تعداد قطره‌های زرد و آبی را هم ۳ برابر کن.',
+                target: { water: 50, red: 0, yellow: 2, blue: 1 },
+                userWater: 150,
+                showTargetRecipe: true
+            },
+            // آزمایش ۳: کوچک‌تر کردن مقیاس (تقسیم در تناسب)
+            {
+                badge: 'آزمایش ۳: نمونه‌برداری کوچک‌تر',
+                waterRatioText: 'آب بشر تو نصفِ الگو است',
+                mission: 'بشر الگو ۲۰۰ میلی‌لیتر آب با «۴ قطره قرمز و ۲ قطره آبی» دارد. بشر تو فقط ۱۰۰ میلی‌لیتر آب دارد! چند قطره بریزی تا همان بنفش به دست آید؟',
+                hint: 'حجم آب بشر تو نصف شده است (۱۰۰ نصفِ ۲۰۰ است). پس باید تعداد قطره‌ها را هم نصف کنی (تقسیم بر ۲).',
+                target: { water: 200, red: 4, yellow: 0, blue: 2 },
+                userWater: 100,
+                showTargetRecipe: true
+            },
+            // آزمایش ۴: نسبت غیرصحیح (۱.۵ برابر یا تبدیل ۱۰۰ به ۱۵۰)
+            {
+                badge: 'آزمایش ۴: نسبت ۱۰۰ به ۱۵۰',
+                waterRatioText: 'آب بشر تو ۱.۵ برابر الگو است',
+                mission: 'در ۱۰۰ میلی‌لیتر آب، «۲ قطره قرمز و ۴ قطره زرد» ریخته شده است. در بشر تو ۱۵۰ میلی‌لیتر آب وجود دارد. چه تعداد قطره رنگ لازم است؟',
+                hint: 'در هر ۵۰ میلی‌لیتر آب، ۱ قرمز و ۲ زرد وجود دارد. چون ۱۵۰ میلی‌لیتر برابر با سه تا ۵۰ میلی‌لیتر است، پس ۳ قرمز و ۶ زرد نیاز داری!',
+                target: { water: 100, red: 2, yellow: 4, blue: 0 },
+                userWater: 150,
+                showTargetRecipe: true
+            },
+            // آزمایش ۵: ترکیب سه رنگ اصلی با هم
+            {
+                badge: 'آزمایش ۵: فرمول سه‌گانه',
+                waterRatioText: 'آب بشر تو ۲ برابر الگو است',
+                mission: 'بشر الگو ۸۰ میلی‌لیتر آب با «۱ قطره قرمز، ۲ قطره زرد و ۱ قطره آبی» دارد. بشر تو ۱۶۰ میلی‌لیتر آب دارد. این معجون خاص را بساز!',
+                hint: '۱۶۰ دو برابر ۸۰ است. هر سه رنگ موجود در دستورالعمل را ۲ برابر کن.',
+                target: { water: 80, red: 1, yellow: 2, blue: 1 },
+                userWater: 160,
+                showTargetRecipe: true
+            },
+            // آزمایش ۶: کشف نسبت (بدون نمایش مستقیم فرمول عددی، بلکه با جدول/نسبت متنی)
+            {
+                badge: 'آزمایش ۶: کاهش مقیاس به یک‌سوم',
+                waterRatioText: 'آب بشر تو یک‌سوم الگو است',
+                mission: 'در ۳۰۰ میلی‌لیتر آب، «۳ قطره قرمز و ۶ قطره آبی» ریخته‌ایم. بشر تو ۱۰۰ میلی‌لیتر آب دارد. چند قطره قرمز و آبی بریزی تا رنگ آن دقیقاً یکسان شود؟',
+                hint: '۱۰۰ میلی‌لیتر یک‌سومِ ۳۰۰ میلی‌لیتر است (۳۰۰ ÷ ۳ = ۱۰۰). پس تعداد قطره‌ها را بر ۳ تقسیم کن.',
+                target: { water: 300, red: 3, yellow: 0, blue: 6 },
+                userWater: 100,
+                showTargetRecipe: true
+            },
+            // آزمایش ۷: مقایسه کسرهای غیرساده (۲۵۰ به ۱۰۰)
+            {
+                badge: 'آزمایش ۷: چالش غلظت دقیق',
+                waterRatioText: 'آب بشر تو کوچک‌تر است (۱۰۰ به جای ۲۵۰)',
+                mission: 'بشر الگو ۲۵۰ میلی‌لیتر آب با «۵ قطره زرد و ۵ قطره آبی» دارد. بشر تو ۱۰۰ میلی‌لیتر آب دارد. چند قطره از هر کدام بریزی؟',
+                hint: 'نسبت ۵ قطره به ۲۵۰ میلی‌لیتر یعنی در هر ۵۰ میلی‌لیتر، ۱ قطره وجود دارد. پس در ۱۰۰ میلی‌لیتر، از هر رنگ ۲ قطره لازم است!',
+                target: { water: 250, red: 0, yellow: 5, blue: 5 },
+                userWater: 100,
+                showTargetRecipe: true
+            },
+            // آزمایش ۸: آزمون نهایی کیمیاگر
+            {
+                badge: 'آزمایش ۸: فرمول نهایی استاد 👑',
+                waterRatioText: 'آب بشر تو ۲.۵ برابر الگو است',
+                mission: 'بشر الگو ۱۲۰ میلی‌لیتر آب با «۲ قطره قرمز، ۲ قطره زرد و ۴ قطره آبی» دارد. بشر تو ۳۰۰ میلی‌لیتر آب دارد. تناسب را برقرار کن!',
+                hint: 'ابتدا نسبت را برای ۶۰ میلی‌لیتر پیدا کن: نصفِ ۱۲۰ می‌شود ۶۰، پس ۱ قرمز، ۱ زرد و ۲ آبی. حالا ۳۰۰ پنج برابرِ ۶۰ است! (۳۰۰ ÷ ۶۰ = ۵).',
+                target: { water: 120, red: 2, yellow: 2, blue: 4 },
+                userWater: 300,
+                showTargetRecipe: true
+            }
+        ];
+
+        // متغیرهای وضعیت
+        let gameMode = 'campaign'; // 'campaign' یا 'endless'
+        let currentIdx = 0;
+        let endlessCount = 1;
+        let currentExperiment = null;
+        let score = 0;
+        let userDrops = { red: 0, yellow: 0, blue: 0 };
+        let levelSolved = false;
+
+        // تولید هوشمند یک آزمایش تصادفی با اعداد صحیح و تناسب‌های متنوع
+        function generateRandomExperiment(num) {
+            // الگوهای تناسب استاندارد (واحد پایه آب، ضریب بشر الگو، ضریب بشر کاربر، متن توضیح)
+            const templates = [
+                { baseWater: 50, tMult: 1, uMult: 2, ratioText: 'آب بشر تو ۲ برابر الگو است', hintLogic: 'حجم آب ۲ برابر شده، پس تعداد هر قطره را در ۲ ضرب کن.' },
+                { baseWater: 50, tMult: 1, uMult: 3, ratioText: 'آب بشر تو ۳ برابر الگو است', hintLogic: 'حجم آب ۳ برابر شده، پس تعداد هر قطره را در ۳ ضرب کن.' },
+                { baseWater: 50, tMult: 2, uMult: 1, ratioText: 'آب بشر تو نصفِ الگو است', hintLogic: 'حجم آب نصف شده، پس تعداد هر قطره را تقسیم بر ۲ کن.' },
+                { baseWater: 60, tMult: 3, uMult: 1, ratioText: 'آب بشر تو یک‌سوم الگو است', hintLogic: 'حجم آب یک‌سوم شده، پس تعداد هر قطره را تقسیم بر ۳ کن.' },
+                { baseWater: 50, tMult: 2, uMult: 3, ratioText: 'نسبت آب: ۲ به ۳ (۱.۵ برابر)', hintLogic: 'ابتدا مقدار رنگ را برای ۵۰ میلی‌لیتر (نصف الگو) حساب کن و سپس در ۳ ضرب کن.' },
+                { baseWater: 50, tMult: 3, uMult: 2, ratioText: 'نسبت آب: ۳ به ۲', hintLogic: 'ابتدا مقدار رنگ را برای ۵۰ میلی‌لیتر (یک‌سوم الگو) پیدا کن و سپس در ۲ ضرب کن.' },
+                { baseWater: 40, tMult: 2, uMult: 5, ratioText: 'نسبت آب: ۲ به ۵ (۲.۵ برابر)', hintLogic: 'ابتدا مقدار رنگ را برای ۴۰ میلی‌لیتر (نصف الگو) حساب کن و سپس در ۵ ضرب کن.' },
+                { baseWater: 60, tMult: 1, uMult: 4, ratioText: 'آب بشر تو ۴ برابر الگو است', hintLogic: 'حجم آب ۴ برابر شده، پس تعداد قطره‌ها را ۴ برابر کن.' }
+            ];
+
+            const tpl = templates[Math.floor(Math.random() * templates.length)];
+            const targetWater = tpl.baseWater * tpl.tMult;
+            const userWater = tpl.baseWater * tpl.uMult;
+
+            // تولید تعداد قطره‌های پایه (۱ تا ۳ قطره برای اینکه کل قطره‌ها منطقی و قابل شمارش باشد)
+            let baseR = 0, baseY = 0, baseB = 0;
+            const activeColors = Math.random() < 0.75 ? 2 : 3; // ۷۵٪ ترکیب دو رنگ، ۲۵٪ ترکیب سه رنگ
+            const colorPool = ['red', 'yellow', 'blue'].sort(() => Math.random() - 0.5);
+
+            for (let i = 0; i < activeColors; i++) {
+                const c = colorPool[i];
+                const amount = Math.floor(Math.random() * 2) + 1; // ۱ یا ۲ قطره پایه
+                if (c === 'red') baseR = amount;
+                if (c === 'yellow') baseY = amount;
+                if (c === 'blue') baseB = amount;
+            }
+
+            const targetRed = baseR * tpl.tMult;
+            const targetYellow = baseY * tpl.tMult;
+            const targetBlue = baseB * tpl.tMult;
+
+            let recipeWords = [];
+            if (targetRed > 0) recipeWords.push(`${toPersianDigits(targetRed)} قطره قرمز`);
+            if (targetYellow > 0) recipeWords.push(`${toPersianDigits(targetYellow)} قطره زرد`);
+            if (targetBlue > 0) recipeWords.push(`${toPersianDigits(targetBlue)} قطره آبی`);
+
+            return {
+                badge: `تمرین تصادفی #${toPersianDigits(num)}`,
+                waterRatioText: tpl.ratioText,
+                mission: `بشر الگو ${toPersianDigits(targetWater)} میلی‌لیتر آب با «${recipeWords.join(' و ')}» دارد. بشر تو ${toPersianDigits(userWater)} میلی‌لیتر آب دارد. تناسب را برقرار کن!`,
+                hint: `${tpl.hintLogic} (در هر ${toPersianDigits(tpl.baseWater)} میلی‌لیتر آب، ${baseR > 0 ? toPersianDigits(baseR) + ' قرمز ' : ''}${baseY > 0 ? toPersianDigits(baseY) + ' زرد ' : ''}${baseB > 0 ? toPersianDigits(baseB) + ' آبی' : ''} وجود دارد).`,
+                target: { water: targetWater, red: targetRed, yellow: targetYellow, blue: targetBlue },
+                userWater: userWater,
+                showTargetRecipe: true
+            };
+        }
+
+        // شروع بازی
+        function startGame(mode = 'campaign') {
+            playTone('drop');
+            gameMode = mode;
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            document.getElementById('gameScreen').classList.add('flex');
+
+            currentIdx = 0;
+            endlessCount = 1;
+            score = 0;
+            loadCurrentStage();
+        }
+
+        function loadCurrentStage() {
+            if (gameMode === 'campaign') {
+                currentExperiment = experiments[currentIdx];
+            } else {
+                currentExperiment = generateRandomExperiment(endlessCount);
+            }
+            updateHeader();
+            loadExperiment(currentExperiment);
+        }
+
+        function updateHeader() {
+            document.getElementById('scoreDisplay').textContent = toPersianDigits(score);
+            if (gameMode === 'campaign') {
+                document.getElementById('levelDisplay').textContent = `مرحله ${toPersianDigits(currentIdx + 1)} از ${toPersianDigits(experiments.length)}`;
+                const pct = ((currentIdx + 1) / experiments.length) * 100;
+                document.getElementById('progressBar').style.width = `${pct}%`;
+            } else {
+                document.getElementById('levelDisplay').textContent = `تمرین تصادفی #${toPersianDigits(endlessCount)}`;
+                document.getElementById('progressBar').style.width = `100%`;
+            }
+        }
+
+        function toggleHint() {
+            playTone('drop');
+            document.getElementById('hintBox').classList.toggle('hidden');
+        }
+
+        // رسم خط‌کش‌های مدرج روی بشر
+        function renderBeakerMarks(containerId) {
+            const el = document.getElementById(containerId);
+            el.innerHTML = '';
+            // ۵ خط مدرج از پایین به بالا (۶۰، ۱۲۰، ۱۸۰، ۲۴۰، ۳۰۰ میلی‌لیتر)
+            for (let i = 1; i <= 5; i++) {
+                const ml = i * 60;
+                const line = document.createElement('div');
+                line.className = 'w-full border-t border-white/25 flex justify-start px-1.5 text-[9px] text-slate-300/70';
+                line.style.height = '20%';
+                line.innerHTML = `<span>${toPersianDigits(ml)}</span>`;
+                el.prepend(line);
+            }
+        }
+
+        // بارگذاری مرحله آزمایشگاهی
+        function loadExperiment(exp) {
+            levelSolved = false;
+            userDrops = { red: 0, yellow: 0, blue: 0 };
+
+            document.getElementById('stageBadge').textContent = exp.badge;
+            document.getElementById('waterRatioHint').textContent = exp.waterRatioText;
+            document.getElementById('missionText').textContent = exp.mission;
+
+            const hintBox = document.getElementById('hintBox');
+            hintBox.classList.add('hidden');
+            hintBox.innerHTML = `<strong>💡 راهنمای علمی:</strong> ${exp.hint}`;
+
+            document.getElementById('feedbackBox').classList.add('hidden');
+            document.getElementById('checkBtn').disabled = false;
+            document.getElementById('checkBtn').classList.remove('opacity-50');
+
+            // تنظیم بشر الگو
+            renderBeakerMarks('targetMarks');
+            renderBeakerMarks('userMarks');
+
+            const maxCapacity = 320; // حداکثر ظرفیت بصری بشر
+            const targetHeightPct = Math.min(92, Math.max(18, (exp.target.water / maxCapacity) * 100));
+            const userHeightPct = Math.min(92, Math.max(18, (exp.userWater / maxCapacity) * 100));
+
+            document.getElementById('targetWaterBadge').textContent = `آب: ${toPersianDigits(exp.target.water)} میلی‌لیتر`;
+            document.getElementById('userWaterBadge').textContent = `آب: ${toPersianDigits(exp.userWater)} میلی‌لیتر`;
+
+            const targetLiq = document.getElementById('targetLiquid');
+            targetLiq.style.height = `${targetHeightPct}%`;
+            targetLiq.style.backgroundColor = computeLiquidColor(exp.target.red, exp.target.yellow, exp.target.blue, exp.target.water);
+
+            // نمایش دستورالعمل بشر الگو
+            const recipeContainer = document.getElementById('targetDropsDisplay');
+            let parts = [];
+            if (exp.target.red > 0) parts.push(`<span class="text-rose-400">🔴 ${toPersianDigits(exp.target.red)} قرمز</span>`);
+            if (exp.target.yellow > 0) parts.push(`<span class="text-amber-400">🟡 ${toPersianDigits(exp.target.yellow)} زرد</span>`);
+            if (exp.target.blue > 0) parts.push(`<span class="text-sky-400">🔵 ${toPersianDigits(exp.target.blue)} آبی</span>`);
+            recipeContainer.innerHTML = parts.join(' <span class="text-slate-500">+</span> ');
+
+            // تنظیم بشر کاربر
+            const userLiq = document.getElementById('userLiquid');
+            userLiq.style.height = `${userHeightPct}%`;
+            updateUserBeakerVisual();
+        }
+
+        // افزودن یک قطره رنگ به بشر دانش‌آموز
+        function addDrop(color) {
+            if (levelSolved) return;
+            if (userDrops[color] >= 25) return; // جلوگیری از سرریز غیرمنطقی
+
+            userDrops[color]++;
+            playTone('drop');
+            spawnDropAnimation(color);
+            updateUserBeakerVisual();
+        }
+
+        // انیمیشن سقوط قطره داخل بشر
+        function spawnDropAnimation(color) {
+            const layer = document.getElementById('dropAnimationLayer');
+            const drop = document.createElement('div');
+            
+            const colorClasses = {
+                red: 'bg-rose-500 shadow-[0_0_10px_#f43f5e]',
+                yellow: 'bg-amber-400 shadow-[0_0_10px_#fbbf24]',
+                blue: 'bg-sky-500 shadow-[0_0_10px_#0ea5e9]'
+            };
+
+            drop.className = `falling-drop w-3.5 h-4 rounded-full mx-auto ${colorClasses[color]}`;
+            layer.appendChild(drop);
+
+            setTimeout(() => {
+                drop.remove();
+            }, 460);
+        }
+
+        // به‌روزرسانی رنگ و اعداد بشر دانش‌آموز
+        function updateUserBeakerVisual() {
+            const exp = currentExperiment;
+            document.getElementById('countRed').textContent = toPersianDigits(userDrops.red);
+            document.getElementById('countYellow').textContent = toPersianDigits(userDrops.yellow);
+            document.getElementById('countBlue').textContent = toPersianDigits(userDrops.blue);
+
+            const userLiq = document.getElementById('userLiquid');
+            userLiq.style.backgroundColor = computeLiquidColor(userDrops.red, userDrops.yellow, userDrops.blue, exp.userWater);
+        }
+
+        // خالی کردن و شستن بشر
+        function emptyBeaker() {
+            if (levelSolved) return;
+            playTone('wash');
+            userDrops = { red: 0, yellow: 0, blue: 0 };
+            updateUserBeakerVisual();
+            document.getElementById('feedbackBox').classList.add('hidden');
+        }
+
+        // بررسی تناسب و مقایسه رنگ دو بشر
+        function checkMixture() {
+            if (levelSolved) return;
+            const exp = currentExperiment;
+            const feedbackBox = document.getElementById('feedbackBox');
+            const feedbackTitle = document.getElementById('feedbackTitle');
+            const feedbackDesc = document.getElementById('feedbackDesc');
+            const nextBtn = document.getElementById('nextLevelBtn');
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-950/90', 'border-emerald-500', 'text-emerald-200', 'bg-rose-950/90', 'border-rose-500', 'text-rose-200', 'bg-amber-950/90', 'border-amber-500', 'text-amber-200');
+            feedbackBox.classList.add('border-2');
+
+            // اگر هیچ قطره‌ای نریخته باشد
+            if (userDrops.red === 0 && userDrops.yellow === 0 && userDrops.blue === 0) {
+                playTone('error');
+                feedbackBox.classList.add('bg-amber-950/90', 'border-amber-500', 'text-amber-200');
+                feedbackTitle.textContent = '⚠️ بشر تو هنوز آب خالص است!';
+                feedbackDesc.textContent = 'ابتدا با دکمه‌های قطره‌چکان، رنگ‌های لازم را داخل بشر بریز.';
+                nextBtn.classList.add('hidden');
+                return;
+            }
+
+            // محاسبه مقادیر دقیق مورد انتظار بر اساس تناسب حجم آب
+            const scaleFactor = exp.userWater / exp.target.water;
+            const expectedRed = Math.round(exp.target.red * scaleFactor);
+            const expectedYellow = Math.round(exp.target.yellow * scaleFactor);
+            const expectedBlue = Math.round(exp.target.blue * scaleFactor);
+
+            // بررسی دقیق تناسب
+            const isExactMatch = (
+                userDrops.red === expectedRed &&
+                userDrops.yellow === expectedYellow &&
+                userDrops.blue === expectedBlue
+            );
+
+            if (isExactMatch) {
+                levelSolved = true;
+                playTone('success');
+                score += 100;
+                updateHeader();
+
+                feedbackBox.classList.add('bg-emerald-950/90', 'border-emerald-500', 'text-emerald-200');
+                feedbackTitle.textContent = '🎉 آفرین! رنگ بشر تو دقیقاً هم‌رنگ بشر الگو شد!';
+                feedbackDesc.textContent = `نسبت حجم آب (${toPersianDigits(exp.userWater)} به ${toPersianDigits(exp.target.water)}) را دقیق رعایت کردی و غلظت رنگ کاملاً یکسان شد!`;
+                nextBtn.classList.remove('hidden');
+                if (gameMode === 'campaign') {
+                    nextBtn.textContent = currentIdx === experiments.length - 1 ? 'مشاهده نتیجه نهایی 🏆' : 'آزمایش بعدی ⬅️';
+                } else {
+                    nextBtn.textContent = 'تولید آزمایش تصادفی بعدی 🎲';
+                }
+
+                document.getElementById('checkBtn').disabled = true;
+                document.getElementById('checkBtn').classList.add('opacity-50');
+            } else {
+                playTone('error');
+                const userBeaker = document.getElementById('userBeaker');
+                userBeaker.classList.add('shake-anim');
+                setTimeout(() => userBeaker.classList.remove('shake-anim'), 450);
+
+                feedbackBox.classList.add('bg-rose-950/90', 'border-rose-500', 'text-rose-200');
+                nextBtn.classList.add('hidden');
+
+                // تشخیص نوع خطای دانش‌آموز برای بازخورد هوشمند و آموزشی!
+                const userTotal = userDrops.red + userDrops.yellow + userDrops.blue;
+                const targetTotal = exp.target.red + exp.target.yellow + exp.target.blue;
+
+                if (userDrops.red === exp.target.red && userDrops.yellow === exp.target.yellow && userDrops.blue === exp.target.blue && exp.userWater !== exp.target.water) {
+                    feedbackTitle.textContent = '🔍 رنگت رقیق‌تر یا غلیظ‌تر از الگو شد!';
+                    feedbackDesc.textContent = `تو دقیقاً همان تعداد قطره بشر الگو را ریختی، اما حجم آب بشر تو (${toPersianDigits(exp.userWater)} میلی‌لیتر) با بشر الگو (${toPersianDigits(exp.target.water)} میلی‌لیتر) فرق دارد! باید قطره‌ها را هم به همان نسبت تغییر دهی.`;
+                } else {
+                    // بررسی اینکه آیا طیف رنگ درست است اما غلظت غلط است
+                    const sameHue = (
+                        (exp.target.red === 0 ? userDrops.red === 0 : userDrops.red * exp.target.yellow === userDrops.yellow * exp.target.red) &&
+                        (exp.target.blue === 0 ? userDrops.blue === 0 : userDrops.blue * exp.target.red === userDrops.red * exp.target.blue)
+                    );
+
+                    if (sameHue && userTotal !== Math.round(targetTotal * scaleFactor)) {
+                        feedbackTitle.textContent = '🎨 طیف رنگ درست است، اما غلظتش فرق دارد!';
+                        feedbackDesc.textContent = userTotal < targetTotal * scaleFactor
+                            ? 'محلول تو کمی کم‌رنگ‌تر از بشر الگو است! به قطره بیشتری نیاز داری.'
+                            : 'محلول تو پررنگ‌تر از بشر الگو شده است! بشر را بشوی و قطره کمتری بریز.';
+                    } else {
+                        feedbackTitle.textContent = '❌ ترکیب رنگ با بشر الگو فرق دارد!';
+                        feedbackDesc.textContent = 'به رنگ دو بشر نگاه کن! نسبت بین رنگ‌های اصلی یا تناسب آن‌ها با آب رعایت نشده است. دوباره تلاش کن یا از راهنمای علمی کمک بگیر.';
+                    }
+                }
+            }
+        }
+
+        function nextLevel() {
+            playTone('drop');
+            if (gameMode === 'endless') {
+                endlessCount++;
+                loadCurrentStage();
+                return;
+            }
+            if (currentIdx < experiments.length - 1) {
+                currentIdx++;
+                loadCurrentStage();
+            } else {
+                document.getElementById('gameScreen').classList.add('hidden');
+                document.getElementById('gameScreen').classList.remove('flex');
+                document.getElementById('endScreen').classList.remove('hidden');
+                document.getElementById('finalScore').textContent = toPersianDigits(score);
+            }
+        }
+    </script>
+</body>
+</html>
